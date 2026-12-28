@@ -256,11 +256,13 @@ function makeHelper(obj, verb) {
 }
 
 function defaults(defaultOptions, defaultF) {
-  var factory = function (options, f) {
-    if (typeof options === "string") {
-      options = {uri: options};
+  var factory = function (url, options, f) {
+    if (_.isFunction(options)) {
+      f = options;
+      options = null;
     }
-    return Factory.apply(null, [extend(true, {}, defaultOptions, options), f || defaultF]);
+    var overrides = _.isString(url) ? extend({}, options, { uri: url }) : url;
+    return Factory(extend(true, {}, defaultOptions, overrides), f || defaultF);
   };
 
   factory.defaults = function (newDefaultOptions, newDefaultF) {

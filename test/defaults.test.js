@@ -2,8 +2,40 @@
 
 var request = require('../');
 var t = require('chai').assert;
+var sinon = require('sinon');
 
 describe('Defaults', function () {
+  describe('URL with per-call options', function () {
+    var url = 'https://example.test/';
+    var r = request.defaults({ headers: { 'User-Agent': 'default UA' } });
+    var transport;
+
+    beforeEach(function () {
+      transport = sinon.stub(request.Request, 'request').yields(null, { statusCode: 200 }, 'ok');
+    });
+
+    afterEach(function () {
+      transport.restore();
+    });
+
+    it('merges headers and calls the supplied callback', function (done) {
+      var options = { headers: { Referer: url } };
+      r(url, options, function (err, response, body) {
+        if (err) return done(err);
+        t.strictEqual(body, 'ok');
+        done();
+      });
+      t.deepEqual(transport.firstCall.args[0].headers, { 'User-Agent': 'default UA', Referer: url });
+      t.deepEqual(options, { headers: { Referer: url } });
+    });
+
+    it('uses per-call options in promise mode', function () {
+      return r(url, { fullResponse: false }).then(function (body) {
+        t.strictEqual(body, 'ok');
+      });
+    });
+  });
+
   it('should set the default options', function (done) {
     var r = request.defaults({
         json: true,
